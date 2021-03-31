@@ -97,3 +97,5 @@ More Memory Management Functions
 .. kernel-doc:: mm/page_alloc.c
 
 .. kernel-doc:: include/linux/page-flags.h
+
+.. kernel-doc:: include/linux/page_ref.h
