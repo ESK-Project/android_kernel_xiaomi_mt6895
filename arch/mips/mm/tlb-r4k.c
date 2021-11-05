@@ -762,7 +762,7 @@ static void __ref r4k_tlb_uniquify(void)
 	if (use_slab)
 		kfree(tlb_vpns);
 	else
-		memblock_free(__pa(tlb_vpns), tlb_vpn_size);
+		memblock_phys_free(__pa(tlb_vpns), tlb_vpn_size);
 }
 
 /*

@@ -242,7 +242,7 @@ retry:
 			       xen_io_tlb_nslabs);
 	if (rc) {
 		if (early)
-			memblock_free(__pa(xen_io_tlb_start),
+			memblock_phys_free(__pa(xen_io_tlb_start),
 				      PAGE_ALIGN(bytes));
 		else {
 			free_pages((unsigned long)xen_io_tlb_start, order);

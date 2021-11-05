@@ -50,7 +50,7 @@ static void __init kasan_populate_pmd(pmd_t *pmd, unsigned long addr,
 			if (p && pmd_set_huge(pmd, __pa(p), PAGE_KERNEL))
 				return;
 			else if (p)
-				memblock_free(__pa(p), PMD_SIZE);
+				memblock_phys_free(__pa(p), PMD_SIZE);
 		}
 
 		p = early_alloc(PAGE_SIZE, nid, true);
@@ -87,7 +87,7 @@ static void __init kasan_populate_pud(pud_t *pud, unsigned long addr,
 			if (p && pud_set_huge(pud, __pa(p), PAGE_KERNEL))
 				return;
 			else if (p)
-				memblock_free(__pa(p), PUD_SIZE);
+				memblock_phys_free(__pa(p), PUD_SIZE);
 		}
 
 		p = early_alloc(PAGE_SIZE, nid, true);
