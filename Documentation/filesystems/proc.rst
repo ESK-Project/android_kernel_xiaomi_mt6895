@@ -966,6 +966,7 @@ varies by architecture and compile options.  The following is from a
     VmallocUsed:       428 kB
     VmallocChunk:   111088 kB
     Percpu:          62080 kB
+    EarlyMemtestBad:     0 kB
     HardwareCorrupted:   0 kB
     AnonHugePages:   49152 kB
     ShmemHugePages:      0 kB
@@ -1099,6 +1100,10 @@ VmallocChunk
 Percpu
               Memory allocated to the percpu allocator used to back percpu
               allocations. This stat excludes the cost of metadata.
+EarlyMemtestBad
+              Memory in kB identified as corrupted by early memtest.
+              This field appears only if the test ran. A result of
+              0 kB means the test found no faulty bytes.
 
 vmallocinfo
 ~~~~~~~~~~~
