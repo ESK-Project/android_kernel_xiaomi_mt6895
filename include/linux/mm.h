@@ -2441,20 +2441,34 @@ static inline void pgtable_init(void)
 	pgtable_cache_init();
 }
 
-static inline bool pgtable_pte_page_ctor(struct page *page)
+static inline bool pagetable_pte_ctor(struct ptdesc *ptdesc)
 {
-	if (!ptlock_init(page_ptdesc(page)))
+	struct page *page = ptdesc_page(ptdesc);
+
+	if (!ptlock_init(ptdesc))
 		return false;
 	__SetPageTable(page);
 	inc_zone_page_state(page, NR_PAGETABLE);
 	return true;
 }
 
-static inline void pgtable_pte_page_dtor(struct page *page)
+static inline bool pgtable_pte_page_ctor(struct page *page)
 {
-	ptlock_free(page_ptdesc(page));
+	return pagetable_pte_ctor(page_ptdesc(page));
+}
+
+static inline void pagetable_pte_dtor(struct ptdesc *ptdesc)
+{
+	struct page *page = ptdesc_page(ptdesc);
+
+	ptlock_free(ptdesc);
 	__ClearPageTable(page);
 	dec_zone_page_state(page, NR_PAGETABLE);
+}
+
+static inline void pgtable_pte_page_dtor(struct page *page)
+{
+	pagetable_pte_dtor(page_ptdesc(page));
 }
 
 #define pte_offset_map_lock(mm, pmd, address, ptlp)	\
@@ -2541,20 +2555,34 @@ static inline spinlock_t *pmd_lock(struct mm_struct *mm, pmd_t *pmd)
 	return ptl;
 }
 
-static inline bool pgtable_pmd_page_ctor(struct page *page)
+static inline bool pagetable_pmd_ctor(struct ptdesc *ptdesc)
 {
-	if (!pmd_ptlock_init(page_ptdesc(page)))
+	struct page *page = ptdesc_page(ptdesc);
+
+	if (!pmd_ptlock_init(ptdesc))
 		return false;
 	__SetPageTable(page);
 	inc_zone_page_state(page, NR_PAGETABLE);
 	return true;
 }
 
-static inline void pgtable_pmd_page_dtor(struct page *page)
+static inline bool pgtable_pmd_page_ctor(struct page *page)
 {
-	pmd_ptlock_free(page_ptdesc(page));
+	return pagetable_pmd_ctor(page_ptdesc(page));
+}
+
+static inline void pagetable_pmd_dtor(struct ptdesc *ptdesc)
+{
+	struct page *page = ptdesc_page(ptdesc);
+
+	pmd_ptlock_free(ptdesc);
 	__ClearPageTable(page);
 	dec_zone_page_state(page, NR_PAGETABLE);
+}
+
+static inline void pgtable_pmd_page_dtor(struct page *page)
+{
+	pagetable_pmd_dtor(page_ptdesc(page));
 }
 
 /*
