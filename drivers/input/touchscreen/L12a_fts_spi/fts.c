@@ -8840,11 +8840,13 @@ static int fts_probe(struct spi_device *client)
 		logError(1, "%s %s send gesture and longpress cmd success\n", tag, __func__);
 	fts_enableInterrupt();
 	info->fod_status = 1;
+	info->fod_icon_status = 1;
 	mutex_unlock(&info->fod_mutex);
 #else
 	info->fod_status = -1;
+	/* Userspace enables tap-to-show when the FOD icon is requested. */
+	info->fod_icon_status = 0;
 #endif
-	info->fod_icon_status = 1;
 	error = sysfs_create_file(&info->fts_touch_dev->kobj,
 				  &dev_attr_fod_test.attr);
 	if (error)

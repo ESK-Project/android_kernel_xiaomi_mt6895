@@ -2944,6 +2944,9 @@ static int lcm_get_modes(struct drm_panel *panel, struct drm_connector *connecto
 {
 	struct drm_display_mode *mode0, *mode1, *mode2;
 
+	connector->display_info.width_mm = 71;
+	connector->display_info.height_mm = 153;
+
 	mode0 = drm_mode_duplicate(connector->dev, &default_mode);
 	if (!mode0) {
 		dev_err(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
@@ -2960,7 +2963,7 @@ static int lcm_get_modes(struct drm_panel *panel, struct drm_connector *connecto
             dev_err(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
                     middle_mode.hdisplay, middle_mode.vdisplay,
                     drm_mode_vrefresh(&middle_mode));
-            return -ENOMEM;
+            return 1;
     }
     drm_mode_set_name(mode2);
     mode2->type = DRM_MODE_TYPE_DRIVER;
@@ -2971,16 +2974,13 @@ static int lcm_get_modes(struct drm_panel *panel, struct drm_connector *connecto
 		dev_err(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
 			performence_mode.hdisplay, performence_mode.vdisplay,
 			drm_mode_vrefresh(&performence_mode));
-		return -ENOMEM;
+		return 2;
 	}
 	drm_mode_set_name(mode1);
 	mode1->type = DRM_MODE_TYPE_DRIVER;
 	drm_mode_probed_add(connector, mode1);
 
-	connector->display_info.width_mm = 71;
-	connector->display_info.height_mm = 153;
-
-	return 1;
+	return 3;
 }
 
 static const struct drm_panel_funcs lcm_drm_funcs = {
