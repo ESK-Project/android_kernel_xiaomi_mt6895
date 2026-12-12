@@ -41,3 +41,14 @@ In a fresh test process with a nonaligned initial brk, grow by one byte and acce
 After booting the matching build, compare the running config with the plato fragment. Check getenforce, /sys/kernel/security/lsm and /sys/fs/selinux/enforce. Expect Enforcing, selinux in the active list and 1. Inspect policy load and AVC logs, including app startup, networking, terminal sessions and root manager initialization. Rebuild modules using SELinux internals because DEVELOP affects struct selinux_state. Global enforcing mode alone cannot establish the permissions of every domain.
 
 Read /proc/sys/fs/protected_{symlinks,hardlinks,fifos,regular} after Android init. Kernel defaults are 1, 1, 2 and 2 respectively. Compare with userspace policy, and check shared temporary file workflows and terminal applications for regressions. The device snapshot predates these changes.
+
+## Stage 3 compiler bounds checks
+
+After preparing the merged configuration with the bundled LLVM tools on PATH, run from the kernel root
+
+```sh
+make O=/tmp/plato-out ARCH=arm64 LLVM=1 LLVM_IAS=1 prepare
+scripts/test-plato-bounds.sh /tmp/plato-out
+```
+
+The script only compiles and relocatably links temporary objects on the build host. It checks an exact-size usercopy, taking the address of memcpy and a fortify_panic reference for variable-length memcpy. The second link should emit four expected errors for reading and writing nine bytes with an eight-byte buffer. Look for the final PASS and exit status zero. Full LTO may defer diagnostics until linking. Check full image and module build logs for additional diagnostics before boot testing. Review the affected buffer lengths and object layouts at each failing call site.
