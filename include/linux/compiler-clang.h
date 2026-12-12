@@ -155,5 +155,9 @@
 #define __diag_clang_23(s)
 #endif
 
+#if __has_attribute(__error__)
+#define __compiletime_object_size(obj) __builtin_object_size(obj, 0)
+#endif
+
 #define __nocfi		__attribute__((__no_sanitize__("cfi")))
 #define __cficanonical	__attribute__((__cfi_canonical_jump_table__))
