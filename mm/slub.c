@@ -4201,11 +4201,18 @@ void __check_heap_object(const void *ptr, unsigned long n, struct page *page,
 		usercopy_abort("SLUB object not in SLUB page?!", NULL,
 			       to_user, 0, n);
 
-	/* Find offset within object. */
-	if (is_kfence)
+	/* KFENCE objects have their own layout outside regular slabs. */
+	if (is_kfence) {
 		offset = ptr - kfence_object_start(ptr);
-	else
-		offset = (ptr - page_address(page)) % s->size;
+	} else {
+		unsigned long pos = ptr - page_address(page);
+
+		/* Tail padding has no object and therefore no canary. */
+		if (pos >= (unsigned long)page->objects * s->size)
+			usercopy_abort("SLUB tail padding", s->name,
+				       to_user, pos, n);
+		offset = pos % s->size;
+	}
 
 	/* Adjust for redzone and reject if within the redzone. */
 	if (!is_kfence && kmem_cache_debug_flags(s, SLAB_RED_ZONE)) {
