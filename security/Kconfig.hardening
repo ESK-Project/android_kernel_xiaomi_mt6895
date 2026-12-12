@@ -249,6 +249,17 @@ config PAGE_SANITIZE_VERIFY
 	  required before enabling this option. KASAN combinations have not
 	  been validated for this backport.
 
+config ARM64_EARLY_MEMZERO
+	bool "Experimental early clearing of free memory"
+	depends on ARM64 && !KASAN && !CRASH_DUMP
+	help
+	  Clear memory that memblock considers free after ARM64 boot memory
+	  reservations. This reduces the lifetime of data left by a previous
+	  boot. It can increase boot time and requires device-specific review
+	  of firmware and coprocessor memory reservations. Unreserved memory
+	  used by firmware could be overwritten. Do not enable without testing
+	  the target device and its complete boot-time memory map.
+
 endmenu
 
 endmenu

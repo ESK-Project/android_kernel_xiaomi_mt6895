@@ -18,6 +18,7 @@
 #include <linux/gfp.h>
 #include <linux/memblock.h>
 #include <linux/sort.h>
+#include <linux/string.h>
 #include <linux/of.h>
 #include <linux/of_fdt.h>
 #include <linux/dma-direct.h>
@@ -459,6 +460,23 @@ void __init arm64_memblock_init(void)
 	high_memory = __va(memblock_end_of_DRAM() - 1) + 1;
 }
 
+#ifdef CONFIG_ARM64_EARLY_MEMZERO
+static void __init arm64_clear_free_memory(phys_addr_t start, phys_addr_t end)
+{
+	phys_addr_t range_start, range_end;
+	u64 i;
+
+	pr_info("Clearing free boot memory\n");
+	for_each_free_mem_range(i, NUMA_NO_NODE, MEMBLOCK_NONE,
+				&range_start, &range_end, NULL) {
+		range_start = clamp(range_start, start, end);
+		range_end = clamp(range_end, start, end);
+		if (range_start < range_end)
+			memzero_explicit(__va(range_start), range_end - range_start);
+	}
+}
+#endif
+
 void __init bootmem_init(void)
 {
 	unsigned long min, max;
@@ -504,6 +522,11 @@ void __init bootmem_init(void)
 	 */
 	if (IS_ENABLED(CONFIG_ZONE_DMA) || IS_ENABLED(CONFIG_ZONE_DMA32))
 		reserve_crashkernel();
+
+#ifdef CONFIG_ARM64_EARLY_MEMZERO
+	arm64_clear_free_memory((phys_addr_t)min << PAGE_SHIFT,
+				(phys_addr_t)max << PAGE_SHIFT);
+#endif
 
 	memblock_dump_all();
 }
