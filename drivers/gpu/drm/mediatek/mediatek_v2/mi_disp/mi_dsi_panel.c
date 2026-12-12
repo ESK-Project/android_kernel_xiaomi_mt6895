@@ -137,9 +137,14 @@ ssize_t dsi_panel_write_mipi_reg(char *buf, size_t count)
 	unsigned char pbuf[3] = {0};
 	u8 tx[10] = {0};
 	unsigned int  i = 0, j = 0;
-	struct mtk_ddic_dsi_msg *cmd_msg =
-		vmalloc(sizeof(struct mtk_ddic_dsi_msg));
-	pr_info("[%s]: mipi_write_date source: count = %d,buf = %s ", __func__, (int)count, buf);
+	struct mtk_ddic_dsi_msg *cmd_msg;
+
+	if (!buf || count < 8 || count > INT_MAX)
+		return -EINVAL;
+
+	cmd_msg = vzalloc(sizeof(*cmd_msg));
+	if (!cmd_msg)
+		return -ENOMEM;
 
 	input = buf;
 	memcpy(pbuf, input, 2);
@@ -147,12 +152,12 @@ ssize_t dsi_panel_write_mipi_reg(char *buf, size_t count)
 	retval = kstrtou32(pbuf, 10, &read_enable);
 	if (retval)
 		goto exit;
-	lcm_mipi_read_write.read_enable = !!read_enable;
 	input = input + 3;
 	memcpy(pbuf, input, 2);
 	pbuf[2] = '\0';
 	packet_count = (unsigned int)string_to_hex(pbuf);
-	if (lcm_mipi_read_write.read_enable && !packet_count) {
+	if (read_enable && (!packet_count ||
+			    packet_count > sizeof(lcm_mipi_read_write.read_buffer))) {
 		retval = -EINVAL;
 		goto exit;
 	}
@@ -162,7 +167,8 @@ ssize_t dsi_panel_write_mipi_reg(char *buf, size_t count)
 	register_value = (unsigned int)string_to_hex(pbuf);
 	lcm_mipi_read_write.lcm_setting_table.cmd = register_value;
 
-	if(lcm_mipi_read_write.read_enable) {
+	lcm_mipi_read_write.read_enable = !!read_enable;
+	if (read_enable) {
 		lcm_mipi_read_write.read_count = packet_count;
 
 		cmd_msg->channel = 0;
@@ -191,7 +197,8 @@ ssize_t dsi_panel_write_mipi_reg(char *buf, size_t count)
 		goto exit;
 	} else {
 		lcm_mipi_read_write.lcm_setting_table.count = (unsigned char)packet_count;
-		memcpy(lcm_mipi_read_write.lcm_setting_table.para_list, "",64);
+		memset(lcm_mipi_read_write.lcm_setting_table.para_list, 0,
+		       sizeof(lcm_mipi_read_write.lcm_setting_table.para_list));
 		if(count > 8)
 		{
 			data = kzalloc(count - 6, GFP_KERNEL);
@@ -199,10 +206,13 @@ ssize_t dsi_panel_write_mipi_reg(char *buf, size_t count)
 				retval = -ENOMEM;
 				goto exit;
 			}
-			data[count-6-1] = '\0';
-			//input = input + 3;
-			dlen = string_merge_into_buf(input,count -6,data);
-			memcpy(lcm_mipi_read_write.lcm_setting_table.para_list, data,dlen);
+			dlen = string_merge_into_buf(input, count - 6, data);
+			if (dlen > sizeof(lcm_mipi_read_write.lcm_setting_table.para_list)) {
+				retval = -EINVAL;
+				goto exit;
+			}
+			memcpy(lcm_mipi_read_write.lcm_setting_table.para_list,
+			       data, dlen);
 
 			cmd_msg->channel = packet_count;
 			cmd_msg->flags = 2;
@@ -235,20 +245,17 @@ ssize_t dsi_panel_write_mipi_reg(char *buf, size_t count)
 	pr_debug("[%s]: mipi_write done!\n", __func__);
 	pr_debug("[%s]: write cmd = %d,len = %d\n", __func__,lcm_mipi_read_write.lcm_setting_table.cmd,lcm_mipi_read_write.lcm_setting_table.count);
 	pr_debug("[%s]: mipi_write data: ", __func__);
-	for(i=0; i<count-3; i++)
-	{
+	for (i = 0; i < dlen; i++) {
 		pr_debug("0x%x ", lcm_mipi_read_write.lcm_setting_table.para_list[i]);
 	}
 	pr_debug("\n ");
 
-	if(count > 8)
-	{
-		kfree(data);
-	}
 exit:
-	retval = count;
+	kfree(data);
 	vfree(cmd_msg);
-	return retval;
+	if (retval < 0)
+		return retval;
+	return count;
 }
 
 ssize_t  dsi_panel_read_mipi_reg(char *buf)
