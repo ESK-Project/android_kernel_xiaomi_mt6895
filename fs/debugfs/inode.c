@@ -34,7 +34,7 @@
 
 static struct vfsmount *debugfs_mount;
 static int debugfs_mount_count;
-static bool debugfs_registered;
+static bool debugfs_ready __ro_after_init;
 static unsigned int debugfs_allow __ro_after_init = DEFAULT_DEBUGFS_ALLOW_BITS;
 
 /*
@@ -838,11 +838,11 @@ exit:
 EXPORT_SYMBOL_GPL(debugfs_rename);
 
 /**
- * debugfs_initialized - Tells whether debugfs has been registered
+ * debugfs_initialized - Tells whether the in-kernel debugfs API is ready
  */
 bool debugfs_initialized(void)
 {
-	return debugfs_registered;
+	return debugfs_ready;
 }
 EXPORT_SYMBOL_GPL(debugfs_initialized);
 
@@ -864,8 +864,20 @@ static int __init debugfs_init(void)
 {
 	int retval;
 
-	if (!(debugfs_allow & DEBUGFS_ALLOW_MOUNT))
+	if (!(debugfs_allow & DEBUGFS_ALLOW_API))
 		return -EPERM;
+
+	if (!(debugfs_allow & DEBUGFS_ALLOW_MOUNT)) {
+		/*
+		 * Keep a private mount for kernel clients, including early
+		 * root lookups. Do not publish the filesystem or mount point.
+		 */
+		retval = simple_pin_fs(&debug_fs_type, &debugfs_mount,
+				       &debugfs_mount_count);
+		if (!retval)
+			debugfs_ready = true;
+		return retval;
+	}
 
 	retval = sysfs_create_mount_point(kernel_kobj, "debug");
 	if (retval)
@@ -875,7 +887,7 @@ static int __init debugfs_init(void)
 	if (retval)
 		sysfs_remove_mount_point(kernel_kobj, "debug");
 	else
-		debugfs_registered = true;
+		debugfs_ready = true;
 
 	return retval;
 }
