@@ -4,6 +4,13 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 
 The plato fragment enables SLUB canaries, sanitized page verification, early free-memory clearing and sub-page brk randomization together for device testing. The merged configuration retained all four options and init-on-free. The ARM64 boot memory, page allocator, SLUB and MM utility objects compiled together with this configuration.
 
+## Combined plato checks
+
+- The Android 17 device snapshot from 5.10.275/9a9ca844 has 45 fixed reserved-memory ranges, including 40 with no-map. All 45 were fully covered by reserved entries in /proc/iomem. The two reusable CMA pools (696 and 112 MiB) and VCP share (0x201000 bytes) specify sizes dynamically. The saved log lacked early boot records and ADB was disconnected on recheck. Placement and initialization success remain unconfirmed. The OF code can release reservations when initialization fails. Recheck on the target boot.
+- Fixed first growth and final shrink of the sub-page brk heap. A host harness exercised the bounds calculation for 147456 transitions across all 4096 offsets. Device syscall testing remains pending.
+- Added a SLUB tail padding check before usercopy canary reads and moved cached task and shadow stack clearing to release on plato.
+- The merged plato config selected SECURITY_PERF_EVENTS_RESTRICT, SECURITY_KPTR_RESTRICT and PROC_MEM_FORCE_PTRACE alongside the previous protections. Compiled the perf, sysctl, kallsyms, vsprintf, proc base, mmap, SLUB, usercopy, fork and SCS objects together with Clang, full LTO and CFI. Final link and hardware tests remain pending.
+
 ## Implemented
 
 - SLUB boot-time debug settings are read-only after initialization, following the GrapheneOS 5.10 snapshot. This affects builds with `CONFIG_SLUB_DEBUG`; the generated plato configuration has it disabled.

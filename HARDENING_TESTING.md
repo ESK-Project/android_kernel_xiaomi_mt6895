@@ -29,3 +29,9 @@ The experimental `CONFIG_SLAB_CANARY` is enabled in the plato test build and dep
 Check `kernel.unprivileged_bpf_disabled` after boot: the kernel default is 2, but Android init or vendor policy may change it. Verify that unprivileged BPF is denied while the Android networking, tracing and security services that require privileged BPF continue to work. Test supported KernelSU variants separately.
 
 On physical hardware, with a recovery path and a known-good image available, verify boot and Android startup; `/proc/config.gz` if exposed, boot arguments and kernel messages for initialization settings; SELinux enforcing; kernel warnings/panics; memory pressure and app startup. Exercise camera, display/touch, fingerprint, audio, Wi-Fi, Bluetooth, modem, charging, suspend/resume, and compare battery use, performance and thermal behavior. Validate vendor/vendor_boot/vendor_dlkm modules, Binder, ZRAM, MGLRU, hardened_malloc and each supported KernelSU variant. Record actual results; none have been tested here. Avoid destructive tests and automatic flashing.
+
+## Combined profile regression checks
+
+Read /proc/sys/kernel/perf_event_paranoid and /proc/sys/kernel/kptr_restrict after Android init. The kernel starts at 3 and 2 respectively. Record any userspace overrides. Verify unprivileged perf denial and privileged simpleperf operation, kallsyms masking, KernelSU startup, debugger attachment and Android tombstones. Check the boot parameter proc_mem.force_override if tracing behavior differs.
+
+In a fresh test process with a nonaligned initial brk, grow by one byte and access it, cross a page boundary, then shrink to the initial break and check the mapping disappears. Repeat on native and compat builds. Exercise thread creation and exit under load, compare teardown latency and check for SCS or usercopy reports. Capture early reserved-memory and CMA messages for the two dynamic pools and VCP share.
