@@ -666,6 +666,10 @@ out:
 }
 EXPORT_SYMBOL_GPL(usb_gadget_vbus_disconnect);
 
+#ifdef CONFIG_SYSCTL
+extern int deny_new_usb;
+#endif
+
 /**
  * usb_gadget_connect - software-controlled connect to USB host
  * @gadget:the peripheral being connected
@@ -685,6 +689,14 @@ int usb_gadget_connect(struct usb_gadget *gadget)
 		ret = -EOPNOTSUPP;
 		goto out;
 	}
+
+#ifdef CONFIG_SYSCTL
+	if (READ_ONCE(deny_new_usb)) {
+		dev_err(&gadget->dev, "blocked USB gadget connection\n");
+		ret = -EPERM;
+		goto out;
+	}
+#endif
 
 	if (gadget->deactivated) {
 		/*

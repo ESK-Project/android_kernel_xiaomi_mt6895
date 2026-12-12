@@ -5256,6 +5256,10 @@ static int descriptors_changed(struct usb_device *udev,
 	return changed;
 }
 
+#ifdef CONFIG_SYSCTL
+extern int deny_new_usb;
+#endif
+
 static void hub_port_connect(struct usb_hub *hub, int port1, u16 portstatus,
 		u16 portchange)
 {
@@ -5317,6 +5321,13 @@ static void hub_port_connect(struct usb_hub *hub, int port1, u16 portstatus,
 			goto done;
 		return;
 	}
+#ifdef CONFIG_SYSCTL
+	if (READ_ONCE(deny_new_usb)) {
+		dev_err(&port_dev->dev, "denied USB device on port %d\n", port1);
+		goto done;
+	}
+#endif
+
 	if (hub_is_superspeed(hub->hdev))
 		unit_load = 150;
 	else
