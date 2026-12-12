@@ -848,7 +848,8 @@ perf_event_paranoid
 ===================
 
 Controls use of the performance events system by unprivileged
-users (without CAP_PERFMON).  The default value is 2.
+users (without CAP_PERFMON). The default is 3 with
+``CONFIG_SECURITY_PERF_EVENTS_RESTRICT`` and 2 otherwise.
 
 For backward compatibility reasons access to system performance
 monitoring and observability remains open for CAP_SYS_ADMIN
@@ -870,6 +871,8 @@ with respect to CAP_PERFMON use cases.
 >=1  Disallow CPU event access by users without ``CAP_PERFMON``.
 
 >=2  Disallow kernel profiling by users without ``CAP_PERFMON``.
+
+>=3  Require perf monitoring privileges to open any event.
 ===  ==================================================================
 
 

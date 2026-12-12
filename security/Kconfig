@@ -7,6 +7,13 @@ menu "Security options"
 
 source "security/keys/Kconfig"
 
+config SECURITY_PERF_EVENTS_RESTRICT
+	bool "Restrict unprivileged use of performance events"
+	depends on PERF_EVENTS
+	help
+	  Start perf_event_paranoid at 3. Opening an event at this level
+	  requires CAP_PERFMON or CAP_SYS_ADMIN, even for user-space events.
+
 config SECURITY_DMESG_RESTRICT
 	bool "Restrict unprivileged access to the kernel syslog"
 	default n
