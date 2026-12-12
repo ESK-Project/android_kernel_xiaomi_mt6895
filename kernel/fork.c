@@ -234,8 +234,9 @@ static unsigned long *alloc_thread_stack_node(struct task_struct *tsk, int node)
 		/* Mark stack accessible for KASAN. */
 		kasan_unpoison_range(s->addr, THREAD_SIZE);
 
-		/* Clear stale pointers from reused stack. */
-		memset(s->addr, 0, THREAD_SIZE);
+		/* With init_on_free the stack was cleared before publication. */
+		if (IS_ENABLED(CONFIG_KASAN) || !want_init_on_free())
+			memset(s->addr, 0, THREAD_SIZE);
 
 		tsk->stack_vm_area = s;
 		tsk->stack = s->addr;
@@ -285,6 +286,10 @@ static inline void free_thread_stack(struct task_struct *tsk)
 
 		for (i = 0; i < THREAD_SIZE / PAGE_SIZE; i++)
 			memcg_kmem_uncharge_page(vm->pages[i], 0);
+
+		/* Cached stacks bypass the page allocator's free hook. */
+		if (!IS_ENABLED(CONFIG_KASAN) && want_init_on_free())
+			memzero_explicit(vm->addr, THREAD_SIZE);
 
 		for (i = 0; i < NR_CACHED_STACKS; i++) {
 			if (this_cpu_cmpxchg(cached_stacks[i],

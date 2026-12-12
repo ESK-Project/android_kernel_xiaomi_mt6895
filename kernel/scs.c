@@ -33,7 +33,8 @@ static void *__scs_alloc(int node)
 		s = this_cpu_xchg(scs_cache[i], NULL);
 		if (s) {
 			kasan_unpoison_vmalloc(s, SCS_SIZE);
-			memset(s, 0, SCS_SIZE);
+			if (IS_ENABLED(CONFIG_KASAN) || !want_init_on_free())
+				memset(s, 0, SCS_SIZE);
 			return s;
 		}
 	}
@@ -67,6 +68,10 @@ void scs_free(void *s)
 	int i;
 
 	__scs_account(s, -1);
+
+	/* Clear return addresses before another task can claim this slot. */
+	if (!IS_ENABLED(CONFIG_KASAN) && want_init_on_free())
+		memzero_explicit(s, SCS_SIZE);
 
 	/*
 	 * We cannot sleep as this can be called in interrupt context,
