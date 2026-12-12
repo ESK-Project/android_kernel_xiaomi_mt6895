@@ -2,6 +2,7 @@
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 
 #include <linux/mm.h>
+#include <linux/page_table_check.h>
 #include <linux/sched.h>
 #include <linux/sched/mm.h>
 #include <linux/sched/coredump.h>
@@ -762,6 +763,7 @@ static void __collapse_huge_page_copy(pte_t *pte, struct page *page,
 				 * paravirt calls inside pte_clear here are
 				 * superfluous.
 				 */
+				page_table_check_pte_clear(vma->vm_mm, address, pteval);
 				pte_clear(vma->vm_mm, address, _pte);
 				spin_unlock(ptl);
 			}
@@ -780,6 +782,7 @@ static void __collapse_huge_page_copy(pte_t *pte, struct page *page,
 			 * paravirt calls inside pte_clear here are
 			 * superfluous.
 			 */
+			page_table_check_pte_clear(vma->vm_mm, address, pteval);
 			pte_clear(vma->vm_mm, address, _pte);
 			page_remove_rmap(src_page, false);
 			spin_unlock(ptl);
@@ -1553,6 +1556,7 @@ void collapse_pte_mapped_thp(struct mm_struct *mm, unsigned long addr)
 	mm_dec_nr_ptes(mm);
 	tlb_remove_table_sync_one();
 	mmu_notifier_invalidate_range_end(&range);
+	page_table_check_pte_clear_range(mm, haddr, _pmd);
 	pte_free(mm, pmd_pgtable(_pmd));
 
 	if (vma->anon_vma)

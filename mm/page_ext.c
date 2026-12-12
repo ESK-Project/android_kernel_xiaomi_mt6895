@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 #include <linux/mm.h>
+#include <linux/page_table_check.h>
 #include <linux/mmzone.h>
 #include <linux/memblock.h>
 #include <linux/page_ext.h>
@@ -73,6 +74,9 @@ struct page_ext_operations page_idle_ops = {
 #endif
 
 static struct page_ext_operations *page_ext_ops[] = {
+#ifdef CONFIG_PAGE_TABLE_CHECK
+	&page_table_check_ops,
+#endif
 #ifdef CONFIG_PAGE_OWNER
 	&page_owner_ops,
 #endif
@@ -486,17 +490,34 @@ void __init page_ext_init(void)
 		for (pfn = start_pfn; pfn < end_pfn;
 			pfn = ALIGN(pfn + 1, PAGES_PER_SECTION)) {
 
-			if (!pfn_valid(pfn))
-				continue;
+			unsigned long mapped = pfn;
+
+			/*
+			 * On arm64 a no-map reservation can cover the first
+			 * PFN of a populated section. Look for mapped RAM
+			 * without changing the section iterator.
+			 */
+			if (!pfn_valid(mapped)) {
+				unsigned long limit;
+
+				if (!IS_ENABLED(CONFIG_PAGE_TABLE_CHECK) ||
+				    !valid_section(__pfn_to_section(pfn)))
+					continue;
+				limit = min(end_pfn, ALIGN(pfn + 1, PAGES_PER_SECTION));
+				while (++mapped < limit && !pfn_valid(mapped))
+					;
+				if (mapped == limit)
+					continue;
+			}
 			/*
 			 * Nodes's pfns can be overlapping.
 			 * We know some arch can have a nodes layout such as
 			 * -------------pfn-------------->
 			 * N0 | N1 | N2 | N0 | N1 | N2|....
 			 */
-			if (pfn_to_nid(pfn) != nid)
+			if (pfn_to_nid(mapped) != nid)
 				continue;
-			if (init_section_page_ext(pfn, nid))
+			if (init_section_page_ext(mapped, nid))
 				goto oom;
 			cond_resched();
 		}
