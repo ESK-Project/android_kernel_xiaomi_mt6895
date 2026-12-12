@@ -2081,6 +2081,17 @@ config RANDOMIZE_MODULE_REGION_FULL
 config CC_HAVE_STACKPROTECTOR_SYSREG
 	def_bool $(cc-option,-mstack-protector-guard=sysreg -mstack-protector-guard-reg=sp_el0 -mstack-protector-guard-offset=0)
 
+config ARM64_ERASE_TASK_STACK
+	bool "Clear the unused task stack before returning to userspace"
+	depends on VMAP_STACK && THREAD_INFO_IN_TASK
+	depends on !GCC_PLUGIN_STACKLEAK && !KASAN && !DEBUG_STACK_USAGE
+	help
+	  Zero stack memory below the saved user registers on return to EL0.
+	  This limits the lifetime of data left by earlier system calls and
+	  exceptions without requiring compiler stack-depth tracking.
+	  Each return writes nearly THREAD_SIZE bytes with interrupts masked.
+	  Measure syscall throughput and interrupt latency on the target.
+
 config STACKPROTECTOR_PER_TASK
 	bool "Stack Protector per task"
 	depends on STACKPROTECTOR && CC_HAVE_STACKPROTECTOR_SYSREG

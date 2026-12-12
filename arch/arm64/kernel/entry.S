@@ -857,6 +857,33 @@ finish_ret_to_user:
 	enable_step_tsk x19, x2
 #ifdef CONFIG_GCC_PLUGIN_STACKLEAK
 	bl	stackleak_erase
+#elif defined(CONFIG_ARM64_ERASE_TASK_STACK)
+	/*
+	 * Only erase when SP is exactly task_pt_regs(current). Keep the
+	 * bottom word (STACK_END_MAGIC) and the entire exception frame.
+	 * Use scratch registers only, with no calls or changes to SP or SCS.
+	 */
+	ldr	x0, [tsk, #TSK_STACK]
+	add	x1, sp, #S_FRAME_SIZE
+	sub	x1, x1, #THREAD_SIZE
+	cmp	x0, x1
+	b.ne	.Ltask_stack_done
+
+	str	xzr, [x0, #8]
+	add	x0, x0, #16
+	sub	x1, sp, #64
+.Ltask_stack_clear:
+	stp	xzr, xzr, [x0, #0]
+	stp	xzr, xzr, [x0, #16]
+	stp	xzr, xzr, [x0, #32]
+	stp	xzr, xzr, [x0, #48]
+	add	x0, x0, #64
+	cmp	x0, x1
+	b.ls	.Ltask_stack_clear
+	.rept	((THREAD_SIZE - S_FRAME_SIZE - 16) % 64) / 16
+	stp	xzr, xzr, [x0], #16
+	.endr
+.Ltask_stack_done:
 #endif
 	kernel_exit 0
 
