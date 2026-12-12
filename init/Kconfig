@@ -2046,6 +2046,15 @@ config SLAB_FREELIST_HARDENED
 	  sanity-checking than others. This option is most effective with
 	  CONFIG_SLUB.
 
+config SLAB_CANARY
+	bool "Experimental SLUB allocation canaries"
+	depends on SLUB && !SLAB_MERGE_DEFAULT && !KASAN
+	help
+	  Add per-cache canaries after SLUB object metadata and check them
+	  on allocation, free and hardened usercopy. This increases memory
+	  use and can panic on corruption. Device validation is required.
+	  KASAN combinations are not validated by this backport.
+
 config SHUFFLE_PAGE_ALLOCATOR
 	bool "Page allocator randomization"
 	default SLAB_FREELIST_RANDOM && ACPI_NUMA
