@@ -10318,13 +10318,13 @@ int mtk_drm_set_msync_cmd_table(struct drm_device *dev,
 	if (config_dst->level_tb != NULL) {
 		if (copy_from_user(config_src->level_tb,
 					config_dst->level_tb,
-					sizeof(struct msync_parameter_table) *
+					sizeof(*level_tb) *
 					config_src->msync_level_num)) {
 			DDPPR_ERR("%s:%d copy failed:(0x%p,0x%p), size:%ld\n",
 					__func__, __LINE__,
 					config_src->level_tb,
 					config_dst->level_tb,
-					sizeof(struct msync_parameter_table) *
+					sizeof(*level_tb) *
 					config_src->msync_level_num);
 			return -EFAULT;
 		}
@@ -10357,27 +10357,16 @@ int check_msync_config_info(struct msync_parameter_table *config)
 		return -EFAULT;
 	}
 
-	if (level_tb != NULL) {
-		if (copy_from_user(check_level_tb,
-					level_tb,
-					sizeof(struct msync_parameter_table) *
-					config->msync_level_num)) {
-			DDPPR_ERR("%s:%d copy failed:(0x%p,0x%p), size:%ld\n",
-					__func__, __LINE__,
-					config->level_tb,
-					level_tb,
-					sizeof(struct msync_parameter_table) *
-					config->msync_level_num);
-			return -EFAULT;
-		}
-	}
-
-	if ((msync_level_num <= 0) ||
+	if (!msync_level_num ||
 			(msync_level_num > MSYNC_MAX_LEVEL)) {
 		DDPPR_ERR("%s:%d The level num is error!!!\n",
 			__func__, __LINE__);
 		return -EFAULT;
 	}
+
+	if (copy_from_user(check_level_tb, level_tb,
+			   sizeof(*level_tb) * msync_level_num))
+		return -EFAULT;
 
 	if (check_level_tb[0].level_id != 1) {
 		DDPPR_ERR("%s:%d Level must start from level 1!!!\n",
@@ -10463,13 +10452,13 @@ int mtk_drm_get_msync_params_ioctl(struct drm_device *dev, void *data,
 		if (config_dst->level_tb != NULL) {
 			if (copy_to_user(config->level_tb,
 					config_dst->level_tb,
-					sizeof(struct msync_parameter_table) *
+					sizeof(*level_tb) *
 					config->msync_level_num)) {
 				DDPPR_ERR("%s:%d copy failed:(0x%p,0x%p), size:%ld\n",
 					__func__, __LINE__,
 					config->level_tb,
 					config_dst->level_tb,
-					sizeof(struct msync_parameter_table) *
+					sizeof(*level_tb) *
 					config->msync_level_num);
 				return -EFAULT;
 			}
@@ -10505,13 +10494,13 @@ int mtk_drm_get_msync_params_ioctl(struct drm_device *dev, void *data,
 		if (level_tb != NULL) {
 			if (copy_to_user(config->level_tb,
 					level_tb,
-					sizeof(struct msync_parameter_table) *
+					sizeof(*level_tb) *
 					config->msync_level_num)) {
 				DDPPR_ERR("%s:%d copy failed:(0x%p,0x%p), size:%ld\n",
 					__func__, __LINE__,
 					config->level_tb,
 					level_tb,
-					sizeof(struct msync_parameter_table) *
+					sizeof(*level_tb) *
 					config->msync_level_num);
 				return -EFAULT;
 			}
