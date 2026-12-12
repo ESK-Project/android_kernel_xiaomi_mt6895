@@ -7,10 +7,12 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 - SLUB boot-time debug settings are read-only after initialization, following the GrapheneOS 5.10 snapshot. This affects builds with `CONFIG_SLUB_DEBUG`; the generated plato configuration has it disabled.
 - Plato enables the existing `INIT_ON_FREE_DEFAULT_ON`; generated configuration retains both allocation and free initialization. Page and slab allocator paths have existing mechanisms to avoid redundant initialization. Actual overhead and device compatibility remain unmeasured.
 - Baseline configuration generated from `gki_defconfig`, `vendor/xiaomi_mt6895.config`, and `vendor/plato.config` using Clang r639965. The resulting config has SCS, CFI, VMAP_STACK, PAN, BTI, KASLR, strict kernel/module RWX, strong stack protector, freelist randomization/hardening, hardened usercopy, stack zeroing and restricted dmesg. Presence in config is not proof of runtime hardware activation.
+- The updated configuration was regenerated and confirms `INIT_ON_FREE_DEFAULT_ON=y`. `mm/slub.o` compiled with `CONFIG_SLUB_DEBUG=y` in a separate output directory. `git diff --check` passed.
+- An `Image.gz modules` build with the baseline configuration was started but stopped before completion; it did not validate linking, modules or a bootable image. Its incremental output and log are in `/tmp/plato-hardening-baseline` for as long as that temporary directory persists. One host `modpost.c` compiler warning was observed; no complete warning comparison was performed.
 
 ## Remaining work and blockers
 
 - The implementation is incomplete: allocator canaries, allocator verification, FORTIFY, list integrity, stack erasure, page-table checks and early-boot sanitization still need dependency review, implementation and validation. The GrapheneOS snapshot differs substantially in allocator and memory-management internals; do not replace files wholesale.
 - `FORTIFY_SOURCE` depends on `!CC_IS_CLANG` in this tree. A tested Clang-compatible implementation is required, not just a defconfig change.
 - Full vendor build, module ABI and runtime testing are not established. Hardware peripherals, Android startup, KernelSU, hardened_malloc, power and thermal behavior require actual device testing.
-- Next: finish the running baseline build, identify and fix any environment failures; then build the changed config and all device DT targets and modules. Investigate GrapheneOS SLUB canary dependencies and provenance before adapting them.
+- Next: resume the baseline build, identify and fix any environment failures; then build the changed config and all device DT targets and modules. Investigate GrapheneOS SLUB canary dependencies and provenance before adapting them.
