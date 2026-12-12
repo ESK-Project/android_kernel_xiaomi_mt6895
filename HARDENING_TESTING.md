@@ -52,3 +52,11 @@ scripts/test-plato-bounds.sh /tmp/plato-out
 ```
 
 The script only compiles and relocatably links temporary objects on the build host. It checks an exact-size usercopy, taking the address of memcpy and a fortify_panic reference for variable-length memcpy. The second link should emit four expected errors for reading and writing nine bytes with an eight-byte buffer. Look for the final PASS and exit status zero. Full LTO may defer diagnostics until linking. Check full image and module build logs for additional diagnostics before boot testing. Review the affected buffer lengths and object layouts at each failing call site.
+
+## Stage 4 stack checks
+
+Compare against the booted pre-stage-4 build using the same device workload. Confirm ARM64_ERASE_TASK_STACK, SCHED_STACK_END_CHECK, SHADOW_CALL_STACK, VMAP_STACK and INIT_STACK_ALL_ZERO in the merged configuration.
+
+For the 16 KiB stack and 336-byte pt_regs layout, inspect finish_ret_to_user in arch/arm64/kernel/entry.o with llvm-objdump -dr. The expected write interval is [8, 16048) relative to the task stack base. A mismatched SP must skip all stores. The code should leave SP and x18 unchanged. Recompute the interval from THREAD_SIZE and S_FRAME_SIZE if the layout changes.
+
+On a test build check boot, native and compat app launch where available, fork/exec, signal delivery, sleep/wake and repeated task switching. Watch for stack end failures and watchdog reports. Compare syscall throughput, tail latency, UI frame times and power under identical workloads. The sweep also runs on interrupts returning to userspace. Commit bf03e632f isolates the sweep for regression testing independently of the scheduler checks.

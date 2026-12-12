@@ -4,6 +4,14 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 
 The plato fragment enables SLUB canaries, sanitized page verification, early free-memory clearing and sub-page brk randomization together for device testing. The merged configuration retained all four options and init-on-free. The ARM64 boot memory, page allocator, SLUB and MM utility objects compiled together with this configuration.
 
+## Stage 4 update, 2026-12-13
+
+The owner reported a successful build, flash, boot and working protections after the DRM and Wi-Fi fixes. The pre-stage-4 branch tip was 398fc1115. The exact flashed revision and individual test results were not supplied. Earlier build notes below describe the state at each step.
+
+- 407328091 enables the existing scheduler checks on plato. Both panic messages were present in the linked scheduler object. The initial task and allocated shadow stacks have end markers in this tree.
+- bf03e632f adds an arm64 stack sweep at the common EL0 return site. Both supplied reference kernels use GCC STACKLEAK here. This local implementation uses the saved register frame boundary instead of compiler depth tracking. It leaves the separate shadow stack and context switch code unchanged.
+- Clang r639965 built entry.S and the entry-common, process, signal, syscall, fork, scheduler and SCS objects. The C objects passed individual relocatable LTO links with CFI enabled. A local model of the disassembly checked every written offset for the generated stack layout and skipped 2048 other 16-byte aligned SP offsets from 0 through 32768. The new profile still needs a complete build, boot and latency measurements.
+
 ## Interface and SELinux hardening
 
 - Read-only observations on the original Android 17 kernel 5.10.275/9a9ca844 showed SELinux active and enforcing, DEVELOP enabled, kptr_restrict 2, perf_event_paranoid -1, unprivileged_bpf_disabled 0 and all four protected path sysctls 0. The running kernel differs from this branch. CMA totaled 824 MiB. CMA and memblock debug directories were unavailable even to root, so the dynamic addresses remain unresolved.
@@ -37,9 +45,8 @@ The plato fragment enables SLUB canaries, sanitized page verification, early fre
 
 ## Remaining work and blockers
 
-- The implementation is incomplete: allocator canaries, page verification and early-boot sanitization require runtime validation; newer list integrity, stack erasure and page-table checks still need dependency review, implementation and validation. The GrapheneOS snapshot differs substantially in allocator and memory-management internals; do not replace files wholesale.
+- The implementation is incomplete: allocator canaries, page verification and early-boot sanitization require runtime validation; newer list integrity and page-table checks still need dependency review, implementation and validation. The GrapheneOS snapshot differs substantially in allocator and memory-management internals; do not replace files wholesale.
 - Stage 3 now enables Clang object bounds for usercopy and FORTIFY on plato. Both supplied reference snapshots exclude Clang from FORTIFY. Adapted the upstream Clang support to the older wrappers in include/linux/string.h. See HARDENING_FEATURES.md for provenance.
 - With Clang r639965, full LTO and CFI, compiled and individually linked selected objects with ld.lld -r, including Binder, SLUB, usercopy, BPF, skbuff, MT6895 clock, pinctrl, CMDQ, CCCI image loading and MediaTek SD. Built kvm_nvhe.o and found no fortify_panic reference there. The standalone bounds probe passed. Full image link, all vendor modules, ABI and runtime validation remain pending.
-- The available stack-erasure implementation uses a GCC plugin; this Clang build cannot simply enable it. In a separate test config, per-task stack protection enabled alongside CFI and SCS and `arch/arm64/kernel/process.o` and `kernel/fork.o` compiled. The supplied GKI configuration explicitly disables it; enabling it also removes the global `__stack_chk_guard` export used by modules built for the existing mode. Keep it disabled until vendor module dependencies and runtime behavior are validated. `/dev/mem` is already disabled, so `STRICT_DEVMEM` does not apply.
-- Full vendor build, module ABI and runtime testing are not established. Hardware peripherals, Android startup, KernelSU, hardened_malloc, power and thermal behavior require actual device testing.
-- Next: resume the incremental baseline build on a machine with enough memory for full LTO, identify and fix any failures; then build the changed config and all device DT targets and modules. Test canaries including allocation failure, debug and hardened usercopy paths before production use.
+- The GCC STACKLEAK plugin remains separate from ARM64_ERASE_TASK_STACK. In a separate test config, per-task stack protection enabled alongside CFI and SCS and `arch/arm64/kernel/process.o` and `kernel/fork.o` compiled. The supplied GKI configuration explicitly disables it; enabling it also removes the global `__stack_chk_guard` export used by modules built for the existing mode. Keep it disabled until vendor module dependencies and runtime behavior are validated. `/dev/mem` is already disabled, so `STRICT_DEVMEM` does not apply.
+- Validate the stage 4 profile against the previously booted build. Module ABI, hardware peripherals, KernelSU, hardened_malloc, power and thermal behavior require targeted testing. See HARDENING_TESTING.md.
