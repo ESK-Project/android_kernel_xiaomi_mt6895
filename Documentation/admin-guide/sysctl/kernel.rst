@@ -456,7 +456,9 @@ kptr_restrict
 This toggle indicates whether restrictions are placed on
 exposing kernel addresses via ``/proc`` and other interfaces.
 
-When ``kptr_restrict`` is set to 0 (the default) the address is hashed
+The default is 2 with ``CONFIG_SECURITY_KPTR_RESTRICT`` and 0 otherwise.
+
+When ``kptr_restrict`` is set to 0 the address is hashed
 before printing.
 (This is the equivalent to %p.)
 
