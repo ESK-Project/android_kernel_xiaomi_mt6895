@@ -7,6 +7,14 @@ menu "Security options"
 
 source "security/keys/Kconfig"
 
+config SECURITY_TIOCSTI_RESTRICT
+	bool "Require CAP_SYS_ADMIN for simulated terminal input"
+	depends on TTY
+	help
+	  Restrict the TIOCSTI ioctl even on the caller's controlling
+	  terminal. This prevents unprivileged processes sharing a terminal
+	  with a privileged shell from inserting input into its queue.
+
 config SECURITY_PERF_EVENTS_RESTRICT
 	bool "Restrict unprivileged use of performance events"
 	depends on PERF_EVENTS
