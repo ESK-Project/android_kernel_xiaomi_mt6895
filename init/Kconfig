@@ -1811,6 +1811,15 @@ config BPF_JIT_DEFAULT_ON
 	def_bool ARCH_WANT_DEFAULT_BPF_JIT || BPF_JIT_ALWAYS_ON
 	depends on HAVE_EBPF_JIT && BPF_JIT
 
+config BPF_JIT_HARDEN_DEFAULT_ON
+	bool "Blind eBPF JIT constants for all callers by default"
+	depends on HAVE_EBPF_JIT && BPF_JIT
+	help
+	  Start net.core.bpf_jit_harden at 2 and bpf_jit_kallsyms at 0.
+	  This also covers privileged loaders. Blinding adds instructions
+	  and can increase the cost of running socket and seccomp filters.
+	  Administrators can change the sysctls after boot.
+
 config BPF_UNPRIV_DEFAULT_OFF
 	bool "Disable unprivileged BPF by default"
 	depends on BPF_SYSCALL

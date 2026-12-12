@@ -98,9 +98,12 @@ mitigate JIT spraying.
 
 Values:
 
-	- 0 - disable JIT hardening (default value)
+	- 0 - disable JIT hardening
 	- 1 - enable JIT hardening for unprivileged users only
 	- 2 - enable JIT hardening for all users
+
+CONFIG_BPF_JIT_HARDEN_DEFAULT_ON sets the initial value to 2 and starts
+bpf_jit_kallsyms at 0. Otherwise hardening starts at 0.
 
 bpf_jit_kallsyms
 ----------------
