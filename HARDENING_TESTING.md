@@ -76,3 +76,8 @@ After a full build and boot, compare Android startup and vendor services against
 
 - Read /proc/sys/kernel/io_uring_disabled and /proc/sys/kernel/io_uring_group. Expect 1 and -1 unless userspace changed the defaults. Inspect logs for services failing to handle EPERM from io_uring_setup. The access check only covers new rings. Seccomp and SELinux can also deny an operation.
 - Check /proc/cmdline for a debugfs override and inspect /proc/filesystems and /proc/self/mountinfo for debugfs. With the default no-mount mode debugfs should be absent from both lists. A private kernel mount is not visible there. Verify display, GPU, tracing and vendor diagnostics separately. Tools that require /sys/kernel/debug may fail.
+
+## Stage 7 BPF and vmallocinfo
+
+- After boot, check the read-only observations of /proc/sys/net/core/bpf_jit_enable, bpf_jit_harden and bpf_jit_kallsyms. Expect 1, 2 and 0 respectively unless Android changed them. Check bpfloader and netd startup, app launches with seccomp filters, network accounting, VPN and tethering. Compare CPU cost and throughput with the prior profile.
+- With kernel.kptr_restrict at 2, check /proc/vmallocinfo for zeroed address ranges and physical address fields. Caller names should have no offsets. Unknown callers should display [unknown]. Verify that diagnostic consumers still parse allocation sizes, page counts and flags. Avoid including full address listings in shared logs.

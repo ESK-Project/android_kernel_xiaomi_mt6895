@@ -4,6 +4,12 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 
 The plato fragment enables SLUB canaries, sanitized page verification, early free-memory clearing and sub-page brk randomization together for device testing. The merged configuration retained all four options and init-on-free. The ARM64 boot memory, page allocator, SLUB and MM utility objects compiled together with this configuration.
 
+## Stage 7 BPF and allocation diagnostics, 2026-12-13
+
+- Both reference kernels initialize bpf_jit_harden to 2. The plato option also starts the separate JIT symbol switch at 0. Existing unprivileged BPF policy and JIT_ALWAYS_ON remain enabled. The arm64 JIT calls bpf_jit_blind_constants and the verifier accounts for blinding. The compiled core object had initial values 1, 2 and 0 for enable, harden and kallsyms.
+- The previous vmallocinfo range fields already used %pK. Added filtering for caller offsets, the unresolved symbol fallback and physical addresses at the strictest setting. Other proc interfaces and Android vendor hooks are unchanged.
+- Combined relocatable LTO links passed for BPF core, verifier, syscall, ARM64 JIT, networking, net sysctls and seccomp, and separately for vmalloc, kallsyms, modules, vsprintf and sysctl. A temporary host harness checked 24 policy combinations and 18 display cases using the source branches with simulated credentials, symbol lookup and formatting. Runtime behavior and performance are pending.
+
 ## Stage 7 interface restrictions, 2026-12-13
 
 - The previous owner boot report predates this change. Stage 6 early clearing was already enabled in the earlier profile. Reserved-memory coverage and timing still need dedicated validation.
