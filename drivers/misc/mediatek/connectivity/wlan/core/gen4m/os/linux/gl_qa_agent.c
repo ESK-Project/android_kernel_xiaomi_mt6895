@@ -7475,29 +7475,13 @@ static int32_t HQA_MUGetLQ(struct net_device *prNetDev,
 			   IN union iwreq_data *prIwReqData,
 			   struct HQA_CMD_FRAME *HqaCmdFrame)
 {
-	int32_t i4Ret = 0;
-	uint32_t i;
-	uint8_t u4LqReport[NUM_OF_USER * NUM_OF_MODUL] = {0};
-	uint8_t *prInBuf;
-
-	prInBuf = kmalloc(sizeof(uint8_t) * (HQA_BF_STR_SIZE),
-			  GFP_KERNEL);
-	ASSERT(prInBuf);
+	int32_t i4Ret;
 
 	DBGLOG(RFTEST, INFO, "QA_AGENT HQA_MUGetLQ\n");
 
-	DBGLOG(RFTEST, ERROR, "prInBuf = %s\n", prInBuf);
-
-	i4Ret = Set_MUGetLQ(prNetDev, prInBuf);
-
-	for (i = 0; i < NUM_OF_USER * NUM_OF_MODUL; i++) {
-		u4LqReport[i] = ntohl(u4LqReport[i]);
-		memcpy(HqaCmdFrame->Data + 2 + i * sizeof(uint32_t),
-		       &u4LqReport[i], sizeof(uint32_t));
-	}
-
+	/* This command takes no input and returns only the two-byte status. */
+	i4Ret = Set_MUGetLQ(prNetDev, NULL);
 	ResponseToQA(HqaCmdFrame, prIwReqData, 2, i4Ret);
-	kfree(prInBuf);
 
 	return i4Ret;
 }
