@@ -7,6 +7,14 @@ menu "Security options"
 
 source "security/keys/Kconfig"
 
+config SECURITY_PROTECTED_PATHS
+	bool "Enable protected link and sticky directory defaults"
+	help
+	  Enable protected_symlinks and protected_hardlinks at boot.
+	  Set protected_fifos and protected_regular to 2 to cover both
+	  group-writable and world-writable sticky directories. The fs
+	  sysctls remain available for system policy.
+
 config SECURITY_TIOCSTI_RESTRICT
 	bool "Require CAP_SYS_ADMIN for simulated terminal input"
 	depends on TTY
