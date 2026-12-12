@@ -2,6 +2,9 @@
 
 | Feature | Status / reference | Configuration and verification | Cost and compatibility |
 | --- | --- | --- | --- |
+| Global SELinux enforcement | Existing SELinux code selected in cdf44330a. BakaSU ee6f4c6 documents permissive mode for Magica auto-jailbreak in manager/app/src/main/res/values/strings.xml | SELinux enabled, DEVELOP, BOOTPARAM and DISABLE off. Confirmed by config and object inspection. | Removes global permissive switching. Policy-specific permissions, permissive domains and code already running in kernel context remain separate concerns. Check Android policy loading and rebuilt root modules. |
+| Terminal input | linux-hardened 282283920 adapted in 7e1db27fc | SECURITY_TIOCSTI_RESTRICT=y, tty_io.o compiled | Require CAP_SYS_ADMIN for TIOCSTI even on the controlling terminal. Uses the local capability check because this tty lacks owner_user_ns. Legacy terminal tools may lose simulated input. |
+| Filesystem path protection | linux-hardened 282283920 adapted in f577ec825 | SECURITY_PROTECTED_PATHS=y, namei.o compiled | Start protected_symlinks and protected_hardlinks at 1, protected_fifos and protected_regular at 2. Existing VFS checks restrict cross-owner operations. Check shared sticky directories and Android overrides. |
 | Perf access | linux-hardened 282283920 adapted in 67b090645 | SECURITY_PERF_EVENTS_RESTRICT=y starts perf_event_paranoid at 3 | Opening events needs monitoring privileges. Test Android profiling and tracing. |
 | Pointer disclosure | linux-hardened 282283920 adapted in e9e3ff66b | SECURITY_KPTR_RESTRICT=y starts kptr_restrict at 2 | Hides %pK and kallsyms values even for privileged readers. Check symbolization and root tools. |
 | Forced proc memory access | Existing Xiaomi implementation enabled in 99d4866bd | PROC_MEM_FORCE_PTRACE=y | Limits mapping permission overrides to an active tracer. Check debugger and crash reporting. |

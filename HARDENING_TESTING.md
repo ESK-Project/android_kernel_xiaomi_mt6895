@@ -35,3 +35,9 @@ On physical hardware, with a recovery path and a known-good image available, ver
 Read /proc/sys/kernel/perf_event_paranoid and /proc/sys/kernel/kptr_restrict after Android init. The kernel starts at 3 and 2 respectively. Record any userspace overrides. Verify unprivileged perf denial and privileged simpleperf operation, kallsyms masking, KernelSU startup, debugger attachment and Android tombstones. Check the boot parameter proc_mem.force_override if tracing behavior differs.
 
 In a fresh test process with a nonaligned initial brk, grow by one byte and access it, cross a page boundary, then shrink to the initial break and check the mapping disappears. Repeat on native and compat builds. Exercise thread creation and exit under load, compare teardown latency and check for SCS or usercopy reports. Capture early reserved-memory and CMA messages for the two dynamic pools and VCP share.
+
+## SELinux and interface checks
+
+After booting the matching build, compare the running config with the plato fragment. Check getenforce, /sys/kernel/security/lsm and /sys/fs/selinux/enforce. Expect Enforcing, selinux in the active list and 1. Inspect policy load and AVC logs, including app startup, networking, terminal sessions and root manager initialization. Rebuild modules using SELinux internals because DEVELOP affects struct selinux_state. Global enforcing mode alone cannot establish the permissions of every domain.
+
+Read /proc/sys/fs/protected_{symlinks,hardlinks,fifos,regular} after Android init. Kernel defaults are 1, 1, 2 and 2 respectively. Compare with userspace policy, and check shared temporary file workflows and terminal applications for regressions. The device snapshot predates these changes.

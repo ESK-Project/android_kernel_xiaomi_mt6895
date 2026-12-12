@@ -4,6 +4,12 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 
 The plato fragment enables SLUB canaries, sanitized page verification, early free-memory clearing and sub-page brk randomization together for device testing. The merged configuration retained all four options and init-on-free. The ARM64 boot memory, page allocator, SLUB and MM utility objects compiled together with this configuration.
 
+## Interface and SELinux hardening
+
+- Read-only observations on the original Android 17 kernel 5.10.275/9a9ca844 showed SELinux active and enforcing, DEVELOP enabled, kptr_restrict 2, perf_event_paranoid -1, unprivileged_bpf_disabled 0 and all four protected path sysctls 0. The running kernel differs from this branch. CMA totaled 824 MiB. CMA and memblock debug directories were unavailable even to root, so the dynamic addresses remain unresolved.
+- BakaSU ee6f4c6 contains Magica manager and userspace code. Its documented automatic privilege escalation depends on permissive SELinux. The merged plato config now excludes SELinux development and disable switches. llvm-nm found selinux_init and sel_read_enforce and no enforcing_setup, sel_write_enforce or sel_write_disable in the compiled hooks and selinuxfs objects. BakaSU kernel/selinux/selinux_defs.h provides an enforcing-only branch. Root module compatibility still needs a full build.
+- Compiled the SELinux directory, security core, TTY, namei, sysctl, perf and BPF objects in the updated configuration. New restrictions are enabled. Full link, Android boot and device validation are pending.
+
 ## Combined plato checks
 
 - The Android 17 device snapshot from 5.10.275/9a9ca844 has 45 fixed reserved-memory ranges, including 40 with no-map. All 45 were fully covered by reserved entries in /proc/iomem. The two reusable CMA pools (696 and 112 MiB) and VCP share (0x201000 bytes) specify sizes dynamically. The saved log lacked early boot records and ADB was disconnected on recheck. Placement and initialization success remain unconfirmed. The OF code can release reservations when initialization fails. Recheck on the target boot.
