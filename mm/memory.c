@@ -3862,17 +3862,18 @@ vm_fault_t do_swap_page(struct vm_fault *vmf)
 		pte = pte_mkuffd_wp(pte);
 		pte = pte_wrprotect(pte);
 	}
-	set_pte_at(vma->vm_mm, vmf->address, vmf->pte, pte);
-	arch_do_swap_page(vma->vm_mm, vma, vmf->address, pte, vmf->orig_pte);
-	vmf->orig_pte = pte;
 
-	/* ksm created a completely new copy */
+	/* Establish PageAnon before set_pte_at() checks the mapping. */
 	if (unlikely(page != swapcache && swapcache)) {
 		__page_add_new_anon_rmap(page, vma, vmf->address, false);
 		__lru_cache_add_inactive_or_unevictable(page, vmf->vma_flags);
 	} else {
 		do_page_add_anon_rmap(page, vma, vmf->address, exclusive);
 	}
+
+	set_pte_at(vma->vm_mm, vmf->address, vmf->pte, pte);
+	arch_do_swap_page(vma->vm_mm, vma, vmf->address, pte, vmf->orig_pte);
+	vmf->orig_pte = pte;
 
 	trace_android_vh_swapin_add_anon_rmap(vmf, page);
 	swap_free(entry);
