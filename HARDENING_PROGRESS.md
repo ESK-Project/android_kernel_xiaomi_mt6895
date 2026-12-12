@@ -4,6 +4,10 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 
 The plato fragment enables SLUB canaries, sanitized page verification, early free-memory clearing and sub-page brk randomization together for device testing. The merged configuration retained all four options and init-on-free. The ARM64 boot memory, page allocator, SLUB and MM utility objects compiled together with this configuration.
 
+## Device report, 2026-12-13
+
+After stages 4 and 5, the owner reported building and flashing the kernel on Xiaomi 12T (plato). It booted and was working in initial use. The branch tip at the time of the report was 6843aae35. The exact flashed revision, runtime configuration and boot log were not supplied. Earlier build notes record results at each step.
+
 ## Stage 5 update, 2026-12-13
 
 - Neither local 5.10 reference includes PAGE_TABLE_CHECK. Adapted Linux v6.1 core df4e817b7108 and arm64 support 42b2547137f5. The configured scope is 4 KiB pages, 39-bit VA, no hugetlb, no ZONE_DEVICE and no /dev/mem. Transparent huge pages remain enabled. The boot parameter page_table_check=off can override the default.
@@ -56,4 +60,4 @@ The owner reported a successful build, flash, boot and working protections after
 - Stage 3 now enables Clang object bounds for usercopy and FORTIFY on plato. Both supplied reference snapshots exclude Clang from FORTIFY. Adapted the upstream Clang support to the older wrappers in include/linux/string.h. See HARDENING_FEATURES.md for provenance.
 - With Clang r639965, full LTO and CFI, compiled and individually linked selected objects with ld.lld -r, including Binder, SLUB, usercopy, BPF, skbuff, MT6895 clock, pinctrl, CMDQ, CCCI image loading and MediaTek SD. Built kvm_nvhe.o and found no fortify_panic reference there. The standalone bounds probe passed. Full image link, all vendor modules, ABI and runtime validation remain pending.
 - The GCC STACKLEAK plugin remains separate from ARM64_ERASE_TASK_STACK. In a separate test config, per-task stack protection enabled alongside CFI and SCS and `arch/arm64/kernel/process.o` and `kernel/fork.o` compiled. The supplied GKI configuration explicitly disables it; enabling it also removes the global `__stack_chk_guard` export used by modules built for the existing mode. Keep it disabled until vendor module dependencies and runtime behavior are validated. `/dev/mem` is already disabled, so `STRICT_DEVMEM` does not apply.
-- Validate the stage 4 profile against the previously booted build. Module ABI, hardware peripherals, KernelSU, hardened_malloc, power and thermal behavior require targeted testing. See HARDENING_TESTING.md.
+- Compare the stage 4–5 profile with the earlier build under load. Module ABI, hardware peripherals, KernelSU, hardened_malloc, power and thermal behavior require targeted testing. See HARDENING_TESTING.md.

@@ -63,7 +63,7 @@ On a test build check boot, native and compat app launch where available, fork/e
 
 ## Stage 5 page tables and kernel permissions
 
-Use a full kernel and module rebuild. The previous successful device report predates both stages 4 and 5. Keep the known bootable image available. The checker uses BUG_ON for inconsistent mappings, so an accounting error can interrupt boot or normal operation.
+Use a full kernel and module rebuild. The owner reported successful boot and initial operation after stages 4 and 5. Per-feature checks remain open. Keep the known bootable image available. The checker uses BUG_ON for inconsistent mappings, so an accounting error can interrupt boot or normal operation.
 
 - Check the merged configuration for PAGE_TABLE_CHECK, PAGE_TABLE_CHECK_ENFORCED, DEBUG_WX, STRICT_KERNEL_RWX and STRICT_MODULE_RWX. Check the boot log for `page_table_check: enabled`, `allocated ... bytes of page_ext` and `Checked W+X mappings: passed`. Investigate any W+X or non-UXN report. The audit runs once at boot.
 - Compare the page_ext allocation to the previous image. Each tracked 4 KiB page uses eight counter bytes plus the base eight-byte flags word shared with other page_ext consumers. For 8 GiB of covered sections that is 16 MiB of counters and 16 MiB of base data, before other consumers and allocator overhead. Actual section coverage varies.
