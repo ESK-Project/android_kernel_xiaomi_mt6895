@@ -78,6 +78,7 @@
 #include <linux/task_work.h>
 #include <linux/pagemap.h>
 #include <linux/io_uring.h>
+#include <linux/sysctl.h>
 #include <linux/tracehook.h>
 
 #define CREATE_TRACE_POINTS
@@ -10374,9 +10375,55 @@ static long io_uring_setup(u32 entries, struct io_uring_params __user *params)
 	return  io_uring_create(entries, &p, params);
 }
 
+static int __read_mostly sysctl_io_uring_disabled =
+	IS_ENABLED(CONFIG_IO_URING_RESTRICT_DEFAULT);
+static int __read_mostly sysctl_io_uring_group = -1;
+
+#ifdef CONFIG_SYSCTL
+static struct ctl_table io_uring_sysctls[] = {
+	{
+		.procname	= "io_uring_disabled",
+		.data		= &sysctl_io_uring_disabled,
+		.maxlen		= sizeof(int),
+		.mode		= 0644,
+		.proc_handler	= proc_dointvec_minmax,
+		.extra1		= SYSCTL_ZERO,
+		.extra2		= SYSCTL_TWO,
+	},
+	{
+		.procname	= "io_uring_group",
+		.data		= &sysctl_io_uring_group,
+		.maxlen		= sizeof(int),
+		.mode		= 0644,
+		.proc_handler	= proc_dointvec_minmax,
+		.extra1		= SYSCTL_NEG_ONE,
+	},
+	{ }
+};
+#endif
+
+static bool io_uring_allowed(void)
+{
+	int disabled = READ_ONCE(sysctl_io_uring_disabled);
+	kgid_t group;
+
+	if (!disabled)
+		return true;
+	if (disabled == 2)
+		return false;
+	if (capable(CAP_SYS_ADMIN))
+		return true;
+
+	group = make_kgid(&init_user_ns, READ_ONCE(sysctl_io_uring_group));
+	return gid_valid(group) && in_group_p(group);
+}
+
 SYSCALL_DEFINE2(io_uring_setup, u32, entries,
 		struct io_uring_params __user *, params)
 {
+	if (!io_uring_allowed())
+		return -EPERM;
+
 	return io_uring_setup(entries, params);
 }
 
@@ -11013,6 +11060,9 @@ static int __init io_uring_init(void)
 	BUILD_BUG_ON(ARRAY_SIZE(io_op_defs) != IORING_OP_LAST);
 	BUILD_BUG_ON(__REQ_F_LAST_BIT > 8 * sizeof(int));
 
+#ifdef CONFIG_SYSCTL
+	register_sysctl_init("kernel", io_uring_sysctls);
+#endif
 	req_cachep = KMEM_CACHE(io_kiocb, SLAB_HWCACHE_ALIGN | SLAB_PANIC |
 				SLAB_ACCOUNT);
 	return 0;

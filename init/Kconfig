@@ -1682,6 +1682,14 @@ config IO_URING
 	  applications to submit and complete IO through submission and
 	  completion rings that are shared between the kernel and application.
 
+config IO_URING_RESTRICT_DEFAULT
+	bool "Restrict io_uring creation by default"
+	depends on IO_URING
+	help
+	  Initialize kernel.io_uring_disabled to 1. Creating a ring requires
+	  CAP_SYS_ADMIN or membership in the kernel.io_uring_group group.
+	  Existing rings remain usable when the policy changes.
+
 config ADVISE_SYSCALLS
 	bool "Enable madvise/fadvise syscalls" if EXPERT
 	default y

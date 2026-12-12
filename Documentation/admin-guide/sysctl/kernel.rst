@@ -436,6 +436,26 @@ this allows system administrators to override the
 ``IA64_THREAD_UAC_NOPRINT`` ``prctl`` and avoid logs being flooded.
 
 
+io_uring_disabled
+=================
+
+Controls creation of new rings by io_uring_setup(). Existing rings remain
+usable. Denied calls return EPERM before the kernel reads the parameters.
+
+* 0 permits creation under the usual checks.
+* 1 requires CAP_SYS_ADMIN or membership in the group specified below.
+* 2 denies creation to every caller.
+
+The initial value is 1 with CONFIG_IO_URING_RESTRICT_DEFAULT and 0 otherwise.
+
+
+io_uring_group
+==============
+
+When io_uring_disabled is 1, this group ID in the initial user namespace
+permits ring creation. The default of -1 grants no group exception.
+
+
 kexec_load_disabled
 ===================
 
