@@ -499,6 +499,9 @@ if leaking kernel pointer values to unprivileged users is a concern.
 
 When ``kptr_restrict`` is set to 2, kernel pointers printed using
 %pK will be replaced with 0s regardless of privileges.
+At this level, /proc/vmallocinfo also prints zero for physical addresses
+and reports allocation callers by name without offsets. Unresolved
+callers appear as [unknown].
 
 
 modprobe

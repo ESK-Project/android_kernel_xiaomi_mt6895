@@ -3520,6 +3520,7 @@ static void show_purge_info(struct seq_file *m)
 
 static int s_show(struct seq_file *m, void *p)
 {
+	bool hide_addrs = READ_ONCE(kptr_restrict) >= 2;
 	struct vmap_area *va;
 	struct vm_struct *v;
 
@@ -3542,14 +3543,26 @@ static int s_show(struct seq_file *m, void *p)
 	seq_printf(m, "0x%pK-0x%pK %7ld",
 		v->addr, v->addr + v->size, v->size);
 
-	if (v->caller)
+	if (v->caller && hide_addrs) {
+		char name[KSYM_NAME_LEN];
+
+		/* %pS can fall back to a raw address for unknown callers. */
+		if (!lookup_symbol_name((unsigned long)v->caller, name))
+			seq_printf(m, " %s", name);
+		else
+			seq_puts(m, " [unknown]");
+	} else if (v->caller) {
 		seq_printf(m, " %pS", v->caller);
+	}
 
 	if (v->nr_pages)
 		seq_printf(m, " pages=%d", v->nr_pages);
 
-	if (v->phys_addr)
-		seq_printf(m, " phys=%pa", &v->phys_addr);
+	if (v->phys_addr) {
+		phys_addr_t phys = hide_addrs ? 0 : v->phys_addr;
+
+		seq_printf(m, " phys=%pa", &phys);
+	}
 
 	if (v->flags & VM_IOREMAP)
 		seq_puts(m, " ioremap");
