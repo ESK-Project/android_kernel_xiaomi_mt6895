@@ -251,6 +251,18 @@ SYSCALL_DEFINE1(brk, unsigned long, brk)
 
 	newbrk = PAGE_ALIGN(brk);
 	oldbrk = PAGE_ALIGN(mm->brk);
+	/*
+	 * An empty randomized heap owns no part of its first page.
+	 * Map it on first growth and release it on return to start_brk.
+	 */
+	if (IS_ENABLED(CONFIG_RANDOMIZE_BRK_SUBPAGE) &&
+	    min_brk == mm->start_brk && !PAGE_ALIGNED(min_brk) &&
+	    (min_brk & PAGE_MASK) != (mm->end_data & PAGE_MASK)) {
+		if (mm->brk == min_brk)
+			oldbrk = min_brk & PAGE_MASK;
+		if (brk == min_brk)
+			newbrk = min_brk & PAGE_MASK;
+	}
 	if (oldbrk == newbrk) {
 		mm->brk = brk;
 		goto success;
