@@ -238,6 +238,17 @@ config INIT_ON_FREE_DEFAULT_ON
 	  touching "cold" memory areas. Most cases see 3-5% impact. Some
 	  synthetic workloads have measured as high as 8%.
 
+config PAGE_SANITIZE_VERIFY
+	bool "Experimental verification of freed page contents"
+	depends on !KASAN
+	help
+	  Verify that pages allocated while init_on_free is active are still
+	  zero, helping detect writes to memory after it was freed. A mismatch
+	  triggers a kernel BUG. This scans every allocated page and can have
+	  substantial performance and power costs. Device validation is
+	  required before enabling this option. KASAN combinations have not
+	  been validated for this backport.
+
 endmenu
 
 endmenu
