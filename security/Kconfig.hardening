@@ -260,6 +260,15 @@ config ARM64_EARLY_MEMZERO
 	  used by firmware could be overwritten. Do not enable without testing
 	  the target device and its complete boot-time memory map.
 
+config RANDOMIZE_BRK_SUBPAGE
+	bool "Experimental sub-page randomization of the initial brk"
+	depends on ARCH_WANT_DEFAULT_TOPDOWN_MMAP_LAYOUT
+	help
+	  Randomize the initial program break within a page as well as over
+	  the existing larger range. This changes the initial brk alignment
+	  and requires compatibility testing with userspace and allocators.
+	  Address-space randomization must be enabled at runtime.
+
 endmenu
 
 endmenu

@@ -23,6 +23,7 @@
 #include <linux/processor.h>
 #include <linux/sizes.h>
 #include <linux/compat.h>
+#include <linux/overflow.h>
 
 #include <linux/uaccess.h>
 
@@ -370,11 +371,18 @@ unsigned long randomize_page(unsigned long start, unsigned long range)
 #ifdef CONFIG_ARCH_WANT_DEFAULT_TOPDOWN_MMAP_LAYOUT
 unsigned long arch_randomize_brk(struct mm_struct *mm)
 {
-	/* Is the current task 32bit ? */
-	if (!IS_ENABLED(CONFIG_64BIT) || is_compat_task())
-		return randomize_page(mm->brk, SZ_32M);
+	unsigned long range = !IS_ENABLED(CONFIG_64BIT) || is_compat_task() ?
+			      SZ_32M : SZ_1G;
 
-	return randomize_page(mm->brk, SZ_1G);
+	if (IS_ENABLED(CONFIG_RANDOMIZE_BRK_SUBPAGE)) {
+		unsigned long result;
+		unsigned long offset = get_random_long() % range + PAGE_SIZE;
+
+		if (!check_add_overflow(mm->brk, offset, &result))
+			return result;
+	}
+
+	return randomize_page(mm->brk, range);
 }
 
 unsigned long arch_mmap_rnd(void)
