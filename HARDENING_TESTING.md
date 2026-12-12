@@ -69,3 +69,10 @@ Use a full kernel and module rebuild. The owner reported successful boot and ini
 - Compare the page_ext allocation to the previous image. Each tracked 4 KiB page uses eight counter bytes plus the base eight-byte flags word shared with other page_ext consumers. For 8 GiB of covered sections that is 16 MiB of counters and 16 MiB of base data, before other consumers and allocator overhead. Actual section coverage varies.
 - Exercise normal app launch and fork, copy-on-write, shared memory, mprotect, mmap/mremap/unmap, ZRAM pressure, swap-in, THP split and collapse, and process teardown. Include camera recording, GPU rendering, display sleep/wake and DMA-BUF sharing. Check memory pressure, frame times and battery use against the prior build.
 - If a failure occurs, preserve the first panic or warning, stack trace, boot parameters and exact build revision. The plato default for the checker is isolated in e5a90c175. The W+X audit is separate in cebe72b64.
+
+## Stage 7 interface restrictions
+
+After a full build and boot, compare Android startup and vendor services against the stage 5 build. The following observations require no writes to sysctls or mounts.
+
+- Read /proc/sys/kernel/io_uring_disabled and /proc/sys/kernel/io_uring_group. Expect 1 and -1 unless userspace changed the defaults. Inspect logs for services failing to handle EPERM from io_uring_setup. The access check only covers new rings. Seccomp and SELinux can also deny an operation.
+- Check /proc/cmdline for a debugfs override and inspect /proc/filesystems and /proc/self/mountinfo for debugfs. With the default no-mount mode debugfs should be absent from both lists. A private kernel mount is not visible there. Verify display, GPU, tracing and vendor diagnostics separately. Tools that require /sys/kernel/debug may fail.

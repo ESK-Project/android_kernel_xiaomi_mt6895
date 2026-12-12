@@ -4,6 +4,13 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 
 The plato fragment enables SLUB canaries, sanitized page verification, early free-memory clearing and sub-page brk randomization together for device testing. The merged configuration retained all four options and init-on-free. The ARM64 boot memory, page allocator, SLUB and MM utility objects compiled together with this configuration.
 
+## Stage 7 interface restrictions, 2026-12-13
+
+- The previous owner boot report predates this change. Stage 6 early clearing was already enabled in the earlier profile. Reserved-memory coverage and timing still need dedicated validation.
+- The local GrapheneOS and linux-hardened snapshots lack the upstream io_uring setup sysctls. Backported the mode and group checks, using register_sysctl_init in the existing 5.10 initialization routine. The plato build keeps IO_URING, SECCOMP_FILTER and USERFAULTFD. USER_NS is already off. The linux-hardened unprivileged user namespace switch is therefore inapplicable.
+- In both local Android trees no-mount returned before the debugfs API was ready. The local change makes that mode usable by kernel drivers while keeping debugfs out of the filesystem registry. The separate tracefs interface is unchanged.
+- Clang r639965 compiled and relocatably linked io_uring, sysctl, proc_sysctl and seccomp together, and debugfs, libfs and tracing together. Mali core, MediaTek display debug and Xiaomi display debugfs passed individual LTO links. A temporary host harness used the source functions with simulated credentials and mount operations. It passed 36 mode and group combinations and six debugfs initialization cases including failures. Actual Android permissions and driver startup remain untested.
+
 ## Device report, 2026-12-13
 
 After stages 4 and 5, the owner reported building and flashing the kernel on Xiaomi 12T (plato). It booted and was working in initial use. The branch tip at the time of the report was 6843aae35. The exact flashed revision, runtime configuration and boot log were not supplied. Earlier build notes record results at each step.
