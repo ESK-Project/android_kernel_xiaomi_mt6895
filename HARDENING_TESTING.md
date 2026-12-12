@@ -60,3 +60,12 @@ Compare against the booted pre-stage-4 build using the same device workload. Con
 For the 16 KiB stack and 336-byte pt_regs layout, inspect finish_ret_to_user in arch/arm64/kernel/entry.o with llvm-objdump -dr. The expected write interval is [8, 16048) relative to the task stack base. A mismatched SP must skip all stores. The code should leave SP and x18 unchanged. Recompute the interval from THREAD_SIZE and S_FRAME_SIZE if the layout changes.
 
 On a test build check boot, native and compat app launch where available, fork/exec, signal delivery, sleep/wake and repeated task switching. Watch for stack end failures and watchdog reports. Compare syscall throughput, tail latency, UI frame times and power under identical workloads. The sweep also runs on interrupts returning to userspace. Commit bf03e632f isolates the sweep for regression testing independently of the scheduler checks.
+
+## Stage 5 page tables and kernel permissions
+
+Use a full kernel and module rebuild. The previous successful device report predates both stages 4 and 5. Keep the known bootable image available. The checker uses BUG_ON for inconsistent mappings, so an accounting error can interrupt boot or normal operation.
+
+- Check the merged configuration for PAGE_TABLE_CHECK, PAGE_TABLE_CHECK_ENFORCED, DEBUG_WX, STRICT_KERNEL_RWX and STRICT_MODULE_RWX. Check the boot log for `page_table_check: enabled`, `allocated ... bytes of page_ext` and `Checked W+X mappings: passed`. Investigate any W+X or non-UXN report. The audit runs once at boot.
+- Compare the page_ext allocation to the previous image. Each tracked 4 KiB page uses eight counter bytes plus the base eight-byte flags word shared with other page_ext consumers. For 8 GiB of covered sections that is 16 MiB of counters and 16 MiB of base data, before other consumers and allocator overhead. Actual section coverage varies.
+- Exercise normal app launch and fork, copy-on-write, shared memory, mprotect, mmap/mremap/unmap, ZRAM pressure, swap-in, THP split and collapse, and process teardown. Include camera recording, GPU rendering, display sleep/wake and DMA-BUF sharing. Check memory pressure, frame times and battery use against the prior build.
+- If a failure occurs, preserve the first panic or warning, stack trace, boot parameters and exact build revision. The plato default for the checker is isolated in e5a90c175. The W+X audit is separate in cebe72b64.

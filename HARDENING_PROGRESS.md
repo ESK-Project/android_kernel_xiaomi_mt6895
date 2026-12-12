@@ -4,6 +4,13 @@ Branch: `hardening/plato`. Baseline: `dc538c086bc0263b515f60ada0ccd8daaa53135a`,
 
 The plato fragment enables SLUB canaries, sanitized page verification, early free-memory clearing and sub-page brk randomization together for device testing. The merged configuration retained all four options and init-on-free. The ARM64 boot memory, page allocator, SLUB and MM utility objects compiled together with this configuration.
 
+## Stage 5 update, 2026-12-13
+
+- Neither local 5.10 reference includes PAGE_TABLE_CHECK. Adapted Linux v6.1 core df4e817b7108 and arm64 support 42b2547137f5. The configured scope is 4 KiB pages, 39-bit VA, no hugetlb, no ZONE_DEVICE and no /dev/mem. Transparent huge pages remain enabled. The boot parameter page_table_check=off can override the default.
+- Established reverse mappings before PTE publication on swap and migration paths. Accounted direct khugepaged clears, skipped temporarily invalid PMDs during splits and adapted 8db4bab826ccc9ec10fa41736a48031cd338d392 for shared zero mappings. Sparse page extension setup searches past no-map holes at section starts. No changes to MADV_DONTNEED_LOCKED, reclamation, address randomization or mapping limits.
+- Clang r639965 compiled the affected MM paths and selected Mali, display GEM, camera ISP, DMA, DMA-BUF and IOMMU objects. Individual relocatable links passed. A combined LTO link of page_table_check, page_ext, page_alloc, memory, huge_memory, khugepaged, migrate and swapfile resolved all checker functions. Confirmed the arm64 MMU references ptdump_check_wx.
+- A temporary host harness exercised the actual counter routines with model page metadata and single-threaded substitutes for atomic operations. Shared read-only anonymous and writable file mappings and a 512-page split balanced. Negative cases detected underflow, writable anonymous aliases, type mismatch and reuse while mapped. This does not test concurrency, live page tables, hardware or a complete kernel link.
+
 ## Stage 4 update, 2026-12-13
 
 The owner reported a successful build, flash, boot and working protections after the DRM and Wi-Fi fixes. The pre-stage-4 branch tip was 398fc1115. The exact flashed revision and individual test results were not supplied. Earlier build notes below describe the state at each step.
@@ -45,7 +52,7 @@ The owner reported a successful build, flash, boot and working protections after
 
 ## Remaining work and blockers
 
-- The implementation is incomplete: allocator canaries, page verification and early-boot sanitization require runtime validation; newer list integrity and page-table checks still need dependency review, implementation and validation. The GrapheneOS snapshot differs substantially in allocator and memory-management internals; do not replace files wholesale.
+- The implementation is incomplete: allocator canaries, page verification and early-boot sanitization require runtime validation; newer list integrity needs review and the stage 5 page-table checks need runtime validation. The GrapheneOS snapshot differs substantially in allocator and memory-management internals; do not replace files wholesale.
 - Stage 3 now enables Clang object bounds for usercopy and FORTIFY on plato. Both supplied reference snapshots exclude Clang from FORTIFY. Adapted the upstream Clang support to the older wrappers in include/linux/string.h. See HARDENING_FEATURES.md for provenance.
 - With Clang r639965, full LTO and CFI, compiled and individually linked selected objects with ld.lld -r, including Binder, SLUB, usercopy, BPF, skbuff, MT6895 clock, pinctrl, CMDQ, CCCI image loading and MediaTek SD. Built kvm_nvhe.o and found no fortify_panic reference there. The standalone bounds probe passed. Full image link, all vendor modules, ABI and runtime validation remain pending.
 - The GCC STACKLEAK plugin remains separate from ARM64_ERASE_TASK_STACK. In a separate test config, per-task stack protection enabled alongside CFI and SCS and `arch/arm64/kernel/process.o` and `kernel/fork.o` compiled. The supplied GKI configuration explicitly disables it; enabling it also removes the global `__stack_chk_guard` export used by modules built for the existing mode. Keep it disabled until vendor module dependencies and runtime behavior are validated. `/dev/mem` is already disabled, so `STRICT_DEVMEM` does not apply.
