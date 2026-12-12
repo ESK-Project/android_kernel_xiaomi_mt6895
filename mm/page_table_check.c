@@ -154,7 +154,7 @@ void __page_table_check_pte_clear(struct mm_struct *mm, unsigned long addr,
 	if (&init_mm == mm)
 		return;
 
-	if (pte_user_accessible_page(pte)) {
+	if (pte_user_accessible_page(pte) && !is_zero_pfn(pte_pfn(pte))) {
 		page_table_check_clear(mm, addr, pte_pfn(pte),
 				       PAGE_SIZE >> PAGE_SHIFT);
 	}
@@ -167,7 +167,7 @@ void __page_table_check_pmd_clear(struct mm_struct *mm, unsigned long addr,
 	if (&init_mm == mm)
 		return;
 
-	if (pmd_user_accessible_page(pmd)) {
+	if (pmd_user_accessible_page(pmd) && !is_huge_zero_pmd(pmd)) {
 		page_table_check_clear(mm, addr, pmd_pfn(pmd),
 				       PMD_SIZE >> PAGE_SHIFT);
 	}
@@ -194,7 +194,7 @@ void __page_table_check_pte_set(struct mm_struct *mm, unsigned long addr,
 		return;
 
 	__page_table_check_pte_clear(mm, addr, *ptep);
-	if (pte_user_accessible_page(pte)) {
+	if (pte_user_accessible_page(pte) && !is_zero_pfn(pte_pfn(pte))) {
 		page_table_check_set(mm, addr, pte_pfn(pte),
 				     PAGE_SIZE >> PAGE_SHIFT,
 				     pte_write(pte));
@@ -209,7 +209,7 @@ void __page_table_check_pmd_set(struct mm_struct *mm, unsigned long addr,
 		return;
 
 	__page_table_check_pmd_clear(mm, addr, *pmdp);
-	if (pmd_user_accessible_page(pmd)) {
+	if (pmd_user_accessible_page(pmd) && !is_huge_zero_pmd(pmd)) {
 		page_table_check_set(mm, addr, pmd_pfn(pmd),
 				     PMD_SIZE >> PAGE_SHIFT,
 				     pmd_write(pmd));
